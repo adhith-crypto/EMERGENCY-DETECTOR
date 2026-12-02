@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SILENT SIGNAL</title>
+<style>
+:root{--bg:#080d16;--panel:#111a28;--line:#26364b;--text:#eaf2ff;--muted:#9aabc2;--cyan:#53d9ee;--red:#ff405b;--green:#56e39a}
+*{box-sizing:border-box}body{margin:0;background:#080d16;color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+header{padding:25px 22px 14px;text-align:center}header .mark{font-size:12px;letter-spacing:5px;color:var(--cyan);font-weight:800}h1{font-size:clamp(28px,5vw,44px);letter-spacing:3px;margin:5px 0}header p{color:var(--muted);margin:0}
+main{width:min(1100px,94vw);margin:18px auto 50px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:linear-gradient(145deg,rgba(20,32,49,.97),rgba(12,20,32,.97));border:1px solid var(--line);border-radius:17px;padding:19px;box-shadow:none}
+h2{font-size:16px;letter-spacing:1px;margin:0 0 13px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,select,button{font:inherit}input,select{width:100%;background:#09121f;color:var(--text);border:1px solid #344861;border-radius:9px;padding:11px;outline:none}input:focus,select:focus{border-color:var(--cyan)}
+button{border:0;border-radius:9px;padding:11px 14px;font-weight:750;cursor:pointer;background:var(--cyan);color:#06121b}button.secondary{background:#24364b;color:var(--text);border:1px solid #3a506b}button.danger{background:var(--red);color:white}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.small{font-size:12px;color:var(--muted)}.status{padding:10px 12px;border:1px solid var(--line);background:#0a1421;border-radius:9px;color:var(--muted);margin-top:12px;min-height:42px}
+#cameraBox{position:relative;overflow:hidden;border-radius:12px;background:#05090f;aspect-ratio:16/9;max-height:520px;border:1px solid #30455d}
+#video,#overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#overlay{pointer-events:none}#cameraPlaceholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#8295ae}
+.sequence{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.step{width:42px;height:42px;border-radius:10px;border:1px solid #40536b;display:grid;place-items:center;background:#0a1421;font-weight:800}.step.active{border-color:var(--green);color:var(--green);box-shadow:none}
+.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#1b2c40;color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:1px}
+#alertOverlay{display:none;position:fixed;inset:0;z-index:10;background:#ff233d;color:white;align-items:center;justify-content:center;text-align:center;padding:25px}
+#alertOverlay.show{display:flex;animation:flash .7s steps(2,end) infinite}
+#alertOverlay h2{font-size:clamp(35px,8vw,80px);letter-spacing:5px;margin:0}
+#alertOverlay p{font-size:18px}
+@keyframes flash{0%,100%{background:#ff233d;color:white}50%{background:#fff;color:#d50025}}
+footer{text-align:center;color:#7588a2;font-size:12px;padding:0 15px 25px}
+.full{grid-column:1/-1}
+main>section:nth-child(2){grid-column:1/-1;order:-2}
+main>section:nth-child(4){grid-column:1/-1;order:-1}
+main>section:nth-child(4) .row{justify-content:flex-start;gap:28px}
+main>section:nth-child(4) .row>div{flex:0 1 220px}
+main>section:nth-child(4) #fingerCount,
+main>section:nth-child(4) #gestureProgress{font-size:clamp(32px,4vw,48px)!important}
+main>section:nth-child(4) .status{min-height:52px}
+@media(max-width:760px){main{grid-template-columns:1fr}.full{grid-column:auto}}
+
+/* Plain, conventional interface: neutral colours, standard typography, no glow. */
+:root{--bg:#f4f4f2;--panel:#ffffff;--line:#d4d4d0;--text:#202020;--muted:#666660;--cyan:#444444;--red:#a33a35;--green:#555555}
+*{box-sizing:border-box}
+body{background:#f4f4f2!important;color:#202020!important;font-family:Arial,Helvetica,sans-serif!important;font-size:15px;line-height:1.5}
+header{padding:22px 22px 12px;text-align:center}
+header .mark{font-size:12px;letter-spacing:1px;color:#555!important;font-weight:600}
+h1{font-size:clamp(27px,4vw,38px);letter-spacing:0!important;font-weight:600;margin:5px 0;color:#202020}
+header p{color:#666!important}
+main{gap:14px}
+.card{background:#fff!important;border:1px solid #d4d4d0!important;border-radius:4px!important;padding:18px;box-shadow:none!important}
+h2{font-size:15px;letter-spacing:0!important;font-weight:600;color:#242424;margin:0 0 13px}
+label{color:#555!important;font-size:13px;font-weight:400}
+input,select{background:#fff!important;color:#202020!important;border:1px solid #bdbdb8!important;border-radius:3px!important;padding:10px;box-shadow:none!important}
+input:focus,select:focus{outline:2px solid #888!important;border-color:#777!important}
+button{background:#e5e5e2!important;color:#202020!important;border:1px solid #bdbdb8!important;border-radius:3px!important;padding:10px 14px;font-weight:400!important;box-shadow:none!important;text-shadow:none!important}
+button:hover{background:#d9d9d5!important}
+button.secondary{background:#f1f1ef!important;color:#202020!important;border:1px solid #bdbdb8!important}
+button.danger{background:#a33a35!important;color:#fff!important;border:1px solid #8f302c!important}
+button:disabled{opacity:.5}
+.small{font-size:12px;color:#666!important}
+.status{padding:10px 12px;border:1px solid #d4d4d0!important;background:#f7f7f5!important;border-radius:3px!important;color:#555!important;margin-top:12px;min-height:42px}
+#cameraBox{border-radius:3px!important;background:#e8e8e5!important;border:1px solid #bdbdb8!important;box-shadow:none!important}
+.sequence{gap:7px}
+.step{border-radius:3px!important;border:1px solid #bdbdb8!important;background:#f4f4f2!important;color:#333!important;font-weight:500}
+.step.active{border-color:#555!important;color:#202020!important;background:#e5e5e2!important;box-shadow:none!important}
+.pill{border-radius:3px!important;background:#ededeb!important;color:#444!important;font-size:11px;font-weight:600;letter-spacing:0!important}
+#alertOverlay.show{animation:none!important;background:#a33a35!important;color:#fff!important}
+#alertOverlay h2{letter-spacing:0!important;font-weight:600}
+footer{color:#777!important}
+main>section:nth-child(4) #fingerCount,main>section:nth-child(4) #gestureProgress{font-weight:600!important}
+@media(max-width:760px){main{grid-template-columns:1fr}.full{grid-column:auto}}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">PERSONAL SAFETY INTERFACE</div>
+  <h1>SILENT SIGNAL</h1>
+  <p>A local voice-and-gesture distress indicator</p>
+</header>
+<main>
+  <section class="card">
+    <h2>01 / YOUR SECRET COMBINATION</h2>
+    <p class="small">Choose a sequence of raised-finger counts. Example: 3 → 1 → 4. The camera checks the sequence in order.</p>
+    <label for="combo">Finger-count sequence (numbers 0–5, separated by commas)</label>
+    <input id="combo" value="3,1,4" maxlength="19" autocomplete="off" spellcheck="false">
+    <div class="row" style="margin-top:10px">
+      <button id="saveCombo">Save combination</button>
+      <button class="secondary" id="resetCombo">Reset</button>
+    </div>
+    <div class="sequence" id="sequenceView"></div>
+    <div class="status" id="comboStatus">Combination ready to configure.</div>
+    <label for="voicePassword">Voice password</label>
+    <input id="voicePassword" type="password" value="silent signal" autocomplete="new-password">
+    <p class="small">Voice recognition compares the words you say with this phrase. Use a phrase you can say naturally.</p>
+    <button class="secondary" id="saveVoice">Save voice password</button>
+  </section>
+
+  <section class="card">
+    <h2>02 / CAMERA LANDMARK TRACKING</h2>
+    <div id="cameraBox">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div id="cameraPlaceholder">Camera is off<br><span class="small">Start camera to see the 21 landmark dots</span></div>
+    </div>
+    <div class="row" style="margin-top:11px">
+      <button id="startCamera">Start camera</button>
+      <button class="secondary" id="stopCamera" disabled>Stop camera</button>
+    </div>
+    <div class="status" id="cameraStatus">Waiting for camera permission.</div>
+    <p class="small">Landmark dots: fingertips, joints and palm points. Processing happens in this browser tab; video is not recorded or uploaded by this page.</p>
+  </section>
+
+  <section class="card">
+    <h2>03 / ACTIVATION METHOD</h2>
+    <div class="pill">EITHER METHOD CAN ACTIVATE</div>
+    <p class="small">The voice password OR the camera combination can activate the local distress screen.</p>
+    <div class="row" style="margin-top:12px">
+      <button id="startVoice">Enable voice password</button>
+      <button class="secondary" id="stopVoice" disabled>Stop listening</button>
+    </div>
+    <div class="status" id="voiceStatus">Voice recognition is not active.</div>
+    <p class="small">Voice recognition requires a browser that supports Web Speech (usually Chrome or Edge) and may require an internet connection depending on the browser.</p>
+  </section>
+
+  <section class="card">
+    <h2>04 / LIVE DETECTION</h2>
+    <div class="row">
+      <div><div class="small">Detected raised fingers</div><div id="fingerCount" style="font-size:34px;font-weight:850">—</div></div>
+      <div><div class="small">Gesture sequence</div><div id="gestureProgress" style="font-size:24px;font-weight:850">0 / 3</div></div>
+    </div>
+    <div class="status" id="detectionStatus">Start the camera to begin landmark detection.</div>
+    <button class="danger" id="testAlert" style="margin-top:12px;width:100%">Test distress screen</button>
+  </section>
+
+  <section class="card full">
+    <h2>05 / SAFETY & PRIVACY</h2>
+    <p class="small">This is a browser-based prototype. It does not contact emergency services, send your location, text anyone, or silently notify another person. The flashing screen is only a local visual indicator. Do not rely on this page as your only safety plan; contact a trusted adult or local emergency services when you need real-world help.</p>
+    <div class="row">
+      <button class="secondary" id="clearProgress">Clear gesture progress</button>
+      <button class="danger" id="stopAlert" disabled>Stop distress indicator</button>
+    </div>
+  </section>
+</main>
+<footer>SILENT SIGNAL · Camera and microphone access are controlled by your browser permissions.</footer>
+
+<div id="alertOverlay" role="alertdialog" aria-modal="true" aria-label="Distress indicator activated">
+  <div><h2>DISTRESS SIGNAL</h2><p>Secret activation detected.</p><button id="dismissAlert" class="secondary">Dismiss indicator</button></div>
+</div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const $ = id => document.getElementById(id);
+const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
+let handLandmarker = null, stream = null, cameraOn = false, raf = 0;
+let combo = [3,1,4], progress = 0, lastCount = null, stableFrames = 0, lastStepAt = 0;
+let recognition = null, voiceOn = false, alertOn = false, lastVoiceAt = 0;
+
+function showStatus(id, msg){ $(id).textContent = msg; }
+function renderSequence(){
+  $("sequenceView").innerHTML = "";
+  combo.forEach((n,i)=>{
+    const el=document.createElement("div"); el.className="step"+(i<progress?" active":""); el.textContent=n;
+    el.title=`Step ${i+1}: show ${n} raised fingers`; $("sequenceView").appendChild(el);
+  });
+  $("gestureProgress").textContent = `${progress} / ${combo.length}`;
+}
+function parseCombo(){
+  const raw=$("combo").value.trim();
+  const values=raw.split(",").map(x=>x.trim());
+  if(!raw || values.some(x=>!/^[0-5]$/.test(x)) || values.length<2 || values.length>8){
+    showStatus("comboStatus","Enter 2–8 numbers from 0 to 5, separated by commas."); return false;
+  }
+  combo=values.map(Number); progress=0; lastCount=null; stableFrames=0; renderSequence();
+  showStatus("comboStatus","Combination saved in this page session."); return true;
+}
+$("saveCombo").onclick=parseCombo;
+$("resetCombo").onclick=()=>{$("combo").value="3,1,4";parseCombo();};
+$("saveVoice").onclick=()=>showStatus("voiceStatus","Voice password saved for this page session.");
+
+function triggerAlert(reason){
+  if(alertOn)return; alertOn=true;
+  $("alertOverlay").classList.add("show"); $("stopAlert").disabled=false;
+  showStatus("detectionStatus",`Activated by ${reason}.`);
+}
+function dismissAlert(){
+  alertOn=false; $("alertOverlay").classList.remove("show"); $("stopAlert").disabled=true;
+}
+$("dismissAlert").onclick=dismissAlert; $("stopAlert").onclick=dismissAlert;
+$("testAlert").onclick=()=>triggerAlert("test button");
+
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function fingerExtended(lm, tip, pip, mcp){
+  // Finger tip must be farther from the wrist than its middle joint, and above the PIP joint.
+  const wrist=lm[0], t=lm[tip], p=lm[pip], m=lm[mcp];
+  const upward = t.y < p.y - 0.015;
+  const radial = distance(t,wrist) > distance(p,wrist)*1.08;
+  return upward && radial;
+}
+function countRaised(lm){
+  let count=0;
+  // Thumb uses horizontal separation from index MCP, other fingers use joint geometry.
+  const thumbTip=lm[4], thumbIp=lm[3], indexMcp=lm[5], wrist=lm[0];
+  const thumbOut = distance(thumbTip,indexMcp) > distance(thumbIp,indexMcp)*1.12 &&
+                   distance(thumbTip,wrist) > distance(thumbIp,wrist)*1.02;
+  if(thumbOut)count++;
+  if(fingerExtended(lm,8,6,5))count++;
+  if(fingerExtended(lm,12,10,9))count++;
+  if(fingerExtended(lm,16,14,13))count++;
+  if(fingerExtended(lm,20,18,17))count++;
+  return count;
+}
+const connections=[
+ [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+ [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+ [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+function drawLandmarks(lm){
+  const w=canvas.width, h=canvas.height; ctx.clearRect(0,0,w,h);
+  ctx.lineWidth=Math.max(2,w/300); ctx.strokeStyle="#777777";
+  for(const [a,b] of connections){ctx.beginPath();ctx.moveTo(lm[a].x*w,lm[a].y*h);ctx.lineTo(lm[b].x*w,lm[b].y*h);ctx.stroke();}
+  const fingertipIds=[4,8,12,16,20];
+  lm.forEach((p,i)=>{
+    ctx.beginPath();ctx.arc(p.x*w,p.y*h,i===0||fingertipIds.includes(i)?Math.max(5,w/85):Math.max(3,w/130),0,Math.PI*2);
+    ctx.fillStyle=fingertipIds.includes(i)?"#d69b32":"#ffffff";ctx.fill();
+    ctx.strokeStyle="#555555";ctx.lineWidth=1.5;ctx.stroke();
+  });
+}
+function processGesture(count){
+  $("fingerCount").textContent=count;
+  const now=performance.now();
+  if(count===lastCount)stableFrames++; else {lastCount=count;stableFrames=1;}
+  // Require a stable pose and a short transition gap so one pose is not counted repeatedly.
+  if(stableFrames>=7 && now-lastStepAt>850){
+    if(count===combo[progress]){
+      progress++; lastStepAt=now; renderSequence();
+      showStatus("detectionStatus",`Step accepted: ${count} fingers (${progress}/${combo.length}).`);
+      if(progress===combo.length){triggerAlert("camera gesture");progress=0;renderSequence();}
+    } else if(progress>0 && count!==combo[progress-1]){
+      progress=0;renderSequence();
+      showStatus("detectionStatus","Sequence reset. Show the first number to try again.");
+    }
+  }
+}
+async function initLandmarker(){
+  if(handLandmarker)return;
+  showStatus("cameraStatus","Loading hand-landmark model…");
+  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  handLandmarker=await HandLandmarker.createFromOptions(vision,{
+    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
+    runningMode:"VIDEO",numHands:1
+  });
+}
+async function startCamera(){
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable. Use HTTPS or localhost in a supported browser.");
+    await initLandmarker();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:960},height:{ideal:720}},audio:false});
+    video.srcObject=stream; await video.play(); cameraOn=true;
+    $("cameraPlaceholder").style.display="none";$("startCamera").disabled=true;$("stopCamera").disabled=false;
+    showStatus("cameraStatus","Camera active. Hold one hand clearly in view.");
+    loop();
+  }catch(e){showStatus("cameraStatus",e.message||"Could not start camera.");}
+}
+function loop(){
+  if(!cameraOn)return;
+  if(video.readyState>=2){
+    if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight;}
+    const result=handLandmarker.detectForVideo(video,performance.now());
+    if(result.landmarks?.length){const lm=result.landmarks[0];drawLandmarks(lm);processGesture(countRaised(lm));}
+    else{ctx.clearRect(0,0,canvas.width,canvas.height);$("fingerCount").textContent="—";lastCount=null;stableFrames=0;}
+  }
+  raf=requestAnimationFrame(loop);
+}
+function stopCamera(){
+  cameraOn=false;cancelAnimationFrame(raf);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);
+  $("cameraPlaceholder").style.display="grid";$("startCamera").disabled=false;$("stopCamera").disabled=true;
+  $("fingerCount").textContent="—";showStatus("cameraStatus","Camera stopped.");
+}
+$("startCamera").onclick=startCamera;$("stopCamera").onclick=stopCamera;
+$("clearProgress").onclick=()=>{progress=0;lastCount=null;stableFrames=0;renderSequence();showStatus("detectionStatus","Gesture progress cleared.");};
+
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){showStatus("voiceStatus","Speech recognition is not supported here. Try Chrome or Edge.");return;}
+  if(recognition){try{recognition.stop();}catch{}}
+  recognition=new SR();recognition.continuous=true;recognition.interimResults=false;recognition.lang="en-US";
+  recognition.onresult=e=>{
+    const now=Date.now(); if(now-lastVoiceAt<2500)return;
+    const phrase=$("voicePassword").value.trim().toLowerCase();
+    const heard=e.results[e.results.length-1][0].transcript.trim().toLowerCase();
+    if(phrase && heard.includes(phrase)){lastVoiceAt=now;triggerAlert("voice password");}
+    else showStatus("voiceStatus",`Heard: “${heard}” — waiting for the password.`);
+  };
+  recognition.onerror=e=>showStatus("voiceStatus",`Voice recognition: ${e.error}.`);
+  recognition.onend=()=>{if(voiceOn){try{recognition.start();}catch{}}};
+  voiceOn=true;
+  try{recognition.start();$("startVoice").disabled=true;$("stopVoice").disabled=false;showStatus("voiceStatus","Listening for your voice password.");}
+  catch(e){voiceOn=false;showStatus("voiceStatus","Could not start microphone recognition.");}
+}
+function stopVoice(){
+  voiceOn=false;if(recognition){try{recognition.stop();}catch{}}
+  $("startVoice").disabled=false;$("stopVoice").disabled=true;showStatus("voiceStatus","Voice recognition stopped.");
+}
+$("startVoice").onclick=startVoice;$("stopVoice").onclick=stopVoice;
+
+parseCombo();
+window.addEventListener("beforeunload",()=>{stopCamera();stopVoice();});
+</script>
+</body>
+</html>
